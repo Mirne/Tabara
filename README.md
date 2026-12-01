@@ -6,13 +6,17 @@ the **final Warlord arriving at 15:00** to unlock endless survival.
 
 ![Crown age at the Hearthvale pass](docs/screenshots/settlement-crown.webp)
 
-## Version 0.13.2
+## Settlement economy on main
 
-Every settlement starts in **Wood**. Tap **Hall → Age** and use the arrows to
+Every new settlement starts in **Wood** with **450 wood, 320 stone and 360 gold**.
+Tap **Hall → Age** and use the arrows to
 compare any building with its next-age painting. The same panel shows new
 research, its rank limit and the price to advance. Stone, Iron, Steel,
 Keep, Castle, Citadel and Crown each bring new paintings for buildings, walls
-and Workshop projects. The Hall's **Building** tab upgrades its health and weapon.
+and Workshop projects. Each age adds 10% of the Wood-age value to building
+health, Hall and tower damage, and wood, stone and Marketplace income at
+the same upgrade level. A wounded building keeps its health percentage.
+The Hall's **Building** tab upgrades its health and weapon. [See the Marketplace and Hall panels](docs/screenshots/market-age.webp).
 
 In Wood, the Workshop offers **Arrowheads** for arrow damage and **Round shot**
 for cannon damage. Stone adds arrow range and cannon blast radius. Iron adds
@@ -23,9 +27,9 @@ shows the damage it adds to Rain of Arrows. [Workshop screenshot](docs/screensho
 A single timber track leads from the settlement road to the log landing at
 the northern forest edge. The quarry works a limestone bank east of the Hall,
 away from the western approach. Tap a producer's catalogue card after building
-to see the next output and purchase its local upgrade. [See the workyards at phone size](docs/screenshots/rear-workyards.webp).
+to see the next output and purchase its local upgrade. [Compare the two workyard positions](docs/screenshots/aligned-workyards.webp).
 
-| Output per game second | Level 1 | Level 2 | Level 3 | Level 4 |
+| Wood-age output per game second | Level 1 | Level 2 | Level 3 | Level 4 |
 | --- | ---: | ---: | ---: | ---: |
 | Woodcutter | 5 | 7 | 8.5 | 10 |
 | Stonemason | 6.25 | 8.75 | 10.625 | 12.5 |
@@ -52,7 +56,8 @@ advertising, analytics, or runtime network connection are required.
    a great horde. Attackers route around impassable terrain and destroy buildings
    blocking them. Red cells reject construction and block passage.
 4. Use Rain of Arrows against clustered enemies; preview and confirm its circle.
-   Upgrade producers at their own panels. Build a Marketplace for passive gold.
+   Upgrade producers at their own panels. The Marketplace earns passive gold
+   and offers 60 wood or 60 stone for 90 gold per purchase.
    Advance the Hall to open new tower research. The Workshop also upgrades walls and Regeneration.
 5. Defeat the final Warlord arriving at 15:00, then continue until the hall falls.
 
@@ -64,7 +69,7 @@ advertising, analytics, or runtime network connection are required.
 | Arrow tower | Rapid single-target damage |
 | Wall | Single-cell, joined draggable fortifications |
 | Cannon tower | Slower area damage |
-| Marketplace | Passive gold production and income upgrades; one per settlement |
+| Marketplace | Passive gold, local income upgrades and wood or stone purchases |
 | Workshop | Tower research, wall upgrades and automatic Regeneration |
 
 Drag to pan, pinch to zoom, and tap the minimap to travel. **Hall** returns to the
@@ -74,8 +79,8 @@ construction, **U** opens the Workshop, **R** opens Regeneration, **F** finds th
 **Space** pauses, and **Esc** goes back.
 
 The game saves every ten real seconds, on pause, when backgrounded and when
-returning to the menu. After foregrounding, tap Resume. Save format 12 loads
-frontier versions 2–11. Existing tower purchases keep their effects when
+returning to the menu. After foregrounding, tap Resume. Save format 13 loads
+frontier versions 2–12. Existing tower purchases keep their effects when
 the new research tracks appear. Older saved settlements also retain their
 foundations, producer levels, Regeneration purchases and earned endless
 victories. Starting a new settlement replaces the active one after confirmation.
@@ -96,8 +101,8 @@ SDK and Java paths in Godot's Editor Settings.
 ```sh
 godot --headless --editor --single-threaded-scene --path . --import --quit
 mkdir -p builds
-godot --headless --path . --export-release Android builds/tabara-frontier-v0.13.2-unpacked.apk
-python3 tools/package_android.py builds/tabara-frontier-v0.13.2-unpacked.apk builds/tabara-frontier-v0.13.2.apk --sdk "$ANDROID_HOME"
+godot --headless --path . --export-release Android builds/tabara-frontier-v0.14.0-unpacked.apk
+python3 tools/package_android.py builds/tabara-frontier-v0.14.0-unpacked.apk builds/tabara-frontier-v0.14.0.apk --sdk "$ANDROID_HOME"
 ```
 
 Set the Godot Android release keystore environment variables before exporting.

@@ -19,3 +19,7 @@ is instant and persists when the Workshop is destroyed.
 The current Hall age determines branch access and maximum rank. See
 [age and research rules](../upgrades.md). Producer upgrades are at the
 respective buildings.
+
+Each Hall advancement adds 10% of Wood-age Workshop HP at its purchased local
+level. Its tower and wall quotes show effective stats at the settlement’s
+current age.

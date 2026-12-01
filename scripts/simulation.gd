@@ -6,7 +6,7 @@ extends RefCounted
 const FINAL_BOSS_TIME := 900.0
 const MAX_LEVEL := 100
 const WAVE_SECONDS := 30.0
-const SAVE_VERSION := 12
+const SAVE_VERSION := 13
 const LOCAL_UPGRADES := ["hall","wood","stone","market","workshop"]
 const GLOBAL_UPGRADES := ["arrow","wall","cannon"]
 const BOSS_INTERVAL := 300.0
@@ -42,6 +42,9 @@ var hit_serial:=0
 var producer_indices:Array[int]=[]
 var producer_approaches:Dictionary={}
 const RESOURCE_NAMES := ["wood", "stone", "gold"]
+const MARKET_GOODS := ["wood", "stone"]
+const MARKET_BUNDLE := 60
+const MARKET_GOLD_PRICE := 90
 const WORKYARD_OUTPUT_BY_LEVEL := [1.0, 1.4, 1.7, 2.0]
 const World = preload("res://scripts/world_data.gd")
 const PATH = World.ROAD
@@ -56,6 +59,7 @@ const BODY_GAPS := {"raider":30.0,"runner":28.0,"brute":43.0,"siege":60.0,"elite
 const AGE_NAMES := ["Wood", "Stone", "Iron", "Steel", "Keep", "Castle", "Citadel", "Crown"]
 const AGE_TRACK_LIMITS := [3, 5, 8, 9, 10, 11, 12, MAX_LEVEL]
 const AGE_PRICE_GROWTH := 1.5
+const STAT_GAIN_PER_AGE := 0.10
 const ARROW_RANGE_PER_RANK := 20.0
 const CANNON_SPLASH_PER_RANK := 12.0
 const RADIUS_DIMINISHING_RETURN := 0.035
@@ -78,7 +82,7 @@ const DEFINITIONS := {
  "market": {"name":"Marketplace", "tag":"GOLD PRODUCTION", "desc":"Produces gold automatically.", "cost":[120,80,60], "upgrade":[55,40,25], "hp":450.0, "income":2.0, "resource":"gold", "art":6},
  "workshop": {"name":"Workshop", "tag":"GLOBAL RESEARCH", "desc":"Wall, tower and Regeneration upgrades.", "cost":[140,100,70], "upgrade":[70,60,40], "hp":750.0, "build_time":6.0, "art":7}
 }
-var resources := {"wood":450.0,"stone":320.0,"gold":180.0}
+var resources := {"wood":450.0,"stone":320.0,"gold":360.0}
 var buildings: Array = []
 var enemies: Array = []
 var events: Array = []
@@ -162,6 +166,8 @@ func footprint(kind: String) -> float:
 
 func snap_position(position: Vector2, kind: String = "") -> Vector2:
  if kind=="wall": return (position/GRID_SIZE).floor()*GRID_SIZE+Vector2.ONE*GRID_SIZE*0.5
+ if kind=="wood" and terrain_revision>=World.ALIGNED_WORKYARD_REVISION and World.cell_terrain(World.cell_of(position),terrain_revision)==6:
+  return position.snapped(Vector2.ONE*GRID_SIZE)
  if kind in ["wood","stone"]:
   var node:=deposit_near(position,kind)
   if node>=0: return resource_nodes[node].pos.snapped(Vector2.ONE*GRID_SIZE)
@@ -200,6 +206,23 @@ func singleton_index(kind: String) -> int:
   var building = buildings[i]
   if building != null and building.kind == kind and building.hp > 0: return i
  return -1
+
+func market_order_error(index:int,kind:String)->String:
+ if defeated: return "The main hall has fallen."
+ if kind not in MARKET_GOODS: return "Choose wood or stone."
+ if index<0 or index>=buildings.size(): return "Select a Marketplace."
+ var market=buildings[index]
+ if market==null or market.kind!="market" or market.hp<=0: return "Select a Marketplace."
+ if market.age<build_time("market"): return "Marketplace under construction."
+ if resources.gold<MARKET_GOLD_PRICE: return "Requires %d gold."%MARKET_GOLD_PRICE
+ return ""
+
+func buy_supplies(index:int,kind:String)->String:
+ var error:=market_order_error(index,kind)
+ if error!="": return error
+ resources.gold-=MARKET_GOLD_PRICE
+ resources[kind]+=MARKET_BUNDLE
+ return ""
 
 func placement_error(position: Vector2, kind: String) -> String:
  if defeated: return "The main hall has fallen. Start a new settlement."
@@ -321,20 +344,23 @@ func production_bonus(b: Dictionary) -> float:
   if node.kind==b.kind and node.pos.distance_to(b.pos)<520: return 1.25
  return 1.0
 
-func stat(building: Dictionary, key: String) -> float:
+func stat(building: Dictionary, key: String, age: int = -1) -> float:
  var rank := 1
  if tracks_by_stat.has(building.kind) and tracks_by_stat[building.kind].has(key):
   rank = track_level(tracks_by_stat[building.kind][key])
- return _scaled_stat(building.kind, key, building.level, rank)
+ return _scaled_stat(building.kind, key, building.level, rank, age)
 
-func track_value(id: String, next: bool = false) -> float:
+func track_value(id: String, next: bool = false, age: int = -1) -> float:
  if not TRACKS.has(id): return 0.0
  var track: Dictionary = TRACKS[id]
  var rank := mini(track_level(id) + int(next), MAX_LEVEL)
- return _scaled_stat(track.kind, track.stat, int(research_levels[track.kind]), rank)
+ return _scaled_stat(track.kind, track.stat, int(research_levels[track.kind]), rank, age)
 
-func _scaled_stat(kind: String, key: String, building_level: int, track_rank: int) -> float:
+func _scaled_stat(kind: String, key: String, building_level: int, track_rank: int, age: int) -> float:
  var base: float = DEFINITIONS[kind].get(key, 0.0)
+ if key in ["hp", "damage", "income"]:
+  var at_age := settlement_age if age < 0 else age
+  base *= 1.0 + STAT_GAIN_PER_AGE * (at_age - 1)
  var grades := building_level - 1
  var ranks := track_rank - 1
  match key:
@@ -391,9 +417,18 @@ func advance_age() -> String:
  var error := age_error()
  if error != "": return error
  spend(age_cost())
- settlement_age += 1
+ _apply_settlement_age(settlement_age+1)
  events.append({"type":"age", "age":settlement_age})
  return ""
+
+func _apply_settlement_age(age:int)->void:
+ if age==settlement_age: return
+ var previous:=settlement_age
+ settlement_age=age
+ for b in buildings:
+  if b==null: continue
+  var fraction:=clampf(b.hp/stat(b,"hp",previous),0.0,1.0)
+  b.hp=stat(b,"hp")*fraction
 
 func required_track_age(id: String) -> int:
  var unlock_age: int = TRACKS[id].unlock_age
@@ -483,7 +518,8 @@ func can_afford(cost: Array) -> bool:
  return true
 
 func rain_damage(next_rank:bool=false)->float:
- var multiplier := track_value("arrow_damage",next_rank) / float(DEFINITIONS.arrow.damage)
+ # A barrage inherits Arrowheads research. Its cast is a settlement ability.
+ var multiplier := track_value("arrow_damage",next_rank,1) / float(DEFINITIONS.arrow.damage)
  return Abilities.RAIN_PULSE_DAMAGE * Abilities.RAIN_PULSES * multiplier
 
 func rain_ready()->bool:
@@ -992,7 +1028,15 @@ static func restore(data: Dictionary):
  elif data.version>=4:
   if not data.get("mountains_enabled") is bool: return null
   layout=1 if data.mountains_enabled else 0
+ var saved_age:=1
+ if data.version>=12:
+  var age_value=data.get("settlement_age")
+  if not _number(age_value,1,AGE_NAMES.size()) or float(age_value)!=floorf(age_value): return null
+  saved_age=int(age_value)
  var sim=load("res://scripts/simulation.gd").new(int(data.seed),layout)
+ # Format 12 stored HP at its Wood-age scale, even in a later settlement.
+ # Format 13 already includes the saved age in the absolute HP values.
+ if data.version>=13: sim.settlement_age=saved_age
  if data.version>=11:
   if not _number(data.get("rain_cooldown"),0,maxf(0,Abilities.rain_recharge_seconds)+0.00001):return null
   if not data.get("arrow_rains") is Array or data.arrow_rains.size()>1:return null
@@ -1092,17 +1136,17 @@ static func restore(data: Dictionary):
  sim.cleared_ground.clear()
  for cell in data.cleared_ground: sim.cleared_ground[int(cell)]=true
  sim.buildings=restored
- if data.version>=12 and layout==World.WORKYARD_REVISION and restored.size()==1 and restored[0].pos==World.HALL:
+ if data.version>=12 and layout in [World.WORKYARD_REVISION,World.REAR_WORKYARD_REVISION] and restored.size()==1 and restored[0].pos==World.HALL:
   # An opening with just its original Hall can adopt the new sites, unless
   # a live enemy would be stranded inside their rock face or foundation.
   var open_for_enemies:=true
   for enemy in data.enemies:
    var cell:=World.cell_of(Vector2(enemy.pos[0],enemy.pos[1]))
-   if World.cell_terrain(cell,World.REAR_WORKYARD_REVISION)!=0:
+   if World.cell_terrain(cell,World.ALIGNED_WORKYARD_REVISION)!=0:
     open_for_enemies=false
     break
   if open_for_enemies:
-   sim.terrain_revision=World.REAR_WORKYARD_REVISION
+   sim.terrain_revision=World.ALIGNED_WORKYARD_REVISION
    sim.resource_nodes=World.resource_nodes(sim.terrain_revision)
  if data.version<4:
   # Older settlements keep the terrain on which their foundations were built.
@@ -1195,27 +1239,24 @@ static func restore(data: Dictionary):
  if data.version < 12:
   for kind in ["arrow", "cannon"]:
    sim.tower_tracks[kind + "_damage"] = int(sim.research_levels[kind])
- elif not sim.restore_age_research(data):
+ elif not sim.restore_age_research(data,saved_age):
   return null
  sim.events.clear()
  sim.rebuild_building_grid()
  return sim
 
-func restore_age_research(data: Dictionary) -> bool:
- var age_value = data.get("settlement_age")
- if not _number(age_value, 1, AGE_NAMES.size()) or float(age_value) != floorf(age_value):
-  return false
+func restore_age_research(data: Dictionary, age: int) -> bool:
  var ranks = data.get("tower_tracks")
  if not ranks is Dictionary or ranks.size() != TRACKS.size():
   return false
  for id in TRACKS:
   var track: Dictionary = TRACKS[id]
   var inherited := int(research_levels[track.kind]) if track.stat == "damage" else 1
-  var limit := track_limit(int(age_value)) if int(age_value) >= track.unlock_age else 1
+  var limit := track_limit(age) if age >= track.unlock_age else 1
   var value = ranks.get(id)
   if not _number(value, inherited, maxi(inherited, limit)) or float(value) != floorf(value):
    return false
- settlement_age = int(age_value)
+ _apply_settlement_age(age)
  for id in TRACKS:
   tower_tracks[id] = int(ranks[id])
  return true

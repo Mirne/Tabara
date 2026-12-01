@@ -23,11 +23,11 @@ func quiet_step(s,seconds:float)->void:
  s.step(seconds)
  s.enemies.clear()
  s.spawn_remaining=0
-func check_workyard_update()->void:
- var old=Sim.new(77,Map.WORKYARD_REVISION)
+func check_workyard_update(layout:int)->void:
+ var old=Sim.new(77,layout)
  old.step(0.05)
  var resumed=roundtrip(old)
- check(resumed!=null and resumed.terrain_revision==Map.REAR_WORKYARD_REVISION,
+ check(resumed!=null and resumed.terrain_revision==Map.ALIGNED_WORKYARD_REVISION,
    "An untouched two-yard opening receives the new founding sites on Continue")
  if resumed==null: return
  var stone:Vector2=resumed.resource_nodes[1].pos
@@ -38,21 +38,28 @@ func check_workyard_update()->void:
    "Adopting new sites preserves stock, live enemies, clock and random state")
  var fresh_again=roundtrip(resumed)
  check(fresh_again!=null and fresh_again.resource_nodes[1].pos==stone,"The adopted layout survives a second save")
- old.enemies[0].pos=stone
+ var east_edge:=stone+Vector2(70,50)
+ check(old.navigation.passable(east_edge) and not resumed.navigation.passable(east_edge),"The new eastern edge was walkable in layout %d"%layout)
+ old.enemies[0].pos=east_edge
  var in_battle=roundtrip(old)
- check(in_battle!=null and in_battle.terrain_revision==Map.WORKYARD_REVISION and in_battle.enemies[0].pos==stone,
+ check(in_battle!=null and in_battle.terrain_revision==layout and in_battle.enemies[0].pos==east_edge,
    "A live enemy at the proposed rear foundation keeps its original terrain and position")
  old.enemies.clear()
  var old_stone:Vector2=old.resource_nodes[1].pos
  check(old.build_at(old_stone,"stone")=="","The original quarry is available in the previous layout")
  var established=roundtrip(old)
- check(established!=null and established.terrain_revision==Map.WORKYARD_REVISION and
+ check(established!=null and established.terrain_revision==layout and
    established.buildings[1].pos==old_stone and established.resource_nodes[1].pos==old_stone,
    "The update keeps an established quarry on its paid foundation")
 func run()->void:
- check_workyard_update()
+ for layout in [Map.WORKYARD_REVISION,Map.REAR_WORKYARD_REVISION]: check_workyard_update(layout)
  var s=Sim.new(7)
- check(s.terrain_revision==Map.REAR_WORKYARD_REVISION and s.resource_nodes.size()==2,"New mission has a single timber site and rear quarry")
+ check(s.resources=={"wood":450.0,"stone":320.0,"gold":360.0},"New settlements receive the doubled gold grant")
+ var spent:Dictionary=s.snapshot()
+ spent.resources.gold=17.0
+ var spent_settlement=Sim.restore(spent)
+ check(spent_settlement!=null and spent_settlement.resources.gold==17.0,"Continuing a settlement preserves its earned gold")
+ check(s.terrain_revision==Map.ALIGNED_WORKYARD_REVISION and s.resource_nodes.size()==2,"New mission has a single timber site and rear quarry")
  check(s.buildings.size()==1 and s.enemies.size()==1 and s.enemies[0].progress==0,"Only the hall is prebuilt; enemies start at the western entrance")
  var resource_kinds:Array=[]
  for node in s.resource_nodes:resource_kinds.append(node.kind)
@@ -194,6 +201,8 @@ func run()->void:
  s=rich()
  s.build_at(Vector2(5200,2800),"market")
  check(is_equal_approx(s.income_rates().gold,0.1),"Marketplace construction does not produce gold")
+ var before_orders:Dictionary=s.resources.duplicate()
+ check(s.buy_supplies(1,"wood")!="" and s.resources==before_orders,"Unfinished Marketplace cannot issue supplies")
  s.buildings[1].age=10
  check(is_equal_approx(s.income_rates().gold,2.1),"Completed Marketplace restores 2 gold per second plus the Hall income")
  check(s.upgrade_at(1)=="" and is_equal_approx(s.income_rates().gold,2.0*1.08+0.1),"Marketplace local upgrade increases passive gold income")
@@ -201,7 +210,27 @@ func run()->void:
  gold=s.resources.gold
  quiet_step(s,10)
  check(is_equal_approx(s.resources.gold-gold,(2.0*1.08+0.1)*10),"Passive upgraded gold is actually credited over time")
- check(not s.has_method("buy") and not s.has_method("trade"),"Marketplace buying and selling are completely removed")
+ s.resources={"wood":11.0,"stone":8.0,"gold":180.0}
+ before_orders=s.resources.duplicate()
+ check(s.buy_supplies(0,"wood")!="" and s.buy_supplies(1,"gold")!="" and s.resources==before_orders,
+   "Only the selected Marketplace can sell permitted goods")
+ check(s.buy_supplies(1,"wood")=="" and s.resources=={"wood":71.0,"stone":8.0,"gold":90.0},
+   "The first order exchanges exactly 90 gold for 60 wood")
+ check(s.buy_supplies(1,"stone")=="" and s.resources=={"wood":71.0,"stone":68.0,"gold":0.0},
+   "A second immediate order can spend the final 90 gold on stone")
+ s.resources.gold=89.999
+ before_orders=s.resources.duplicate()
+ check(s.buy_supplies(1,"wood")!="" and s.resources==before_orders,"An underfunded order leaves every stockpile intact")
+ var market_reload=roundtrip(s)
+ check(market_reload!=null and market_reload.resources==before_orders,"Delivered goods and gold debit survive save and reload")
+ s.resources.gold=180.0
+ s.defeated=true
+ before_orders=s.resources.duplicate()
+ check(s.buy_supplies(1,"wood")!="" and s.resources==before_orders,"A defeated settlement cannot purchase supplies")
+ s.defeated=false
+ s.clear_at(1)
+ before_orders=s.resources.duplicate()
+ check(s.buy_supplies(1,"stone")!="" and s.resources==before_orders,"The removed Marketplace cannot accept a stale order")
  # Regeneration is a permanent global upgrade; no manual repair or resurrection.
  s=rich()
  check(s.upgrade_regeneration()!="","Regeneration is unlocked at an operational Workshop")

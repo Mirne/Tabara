@@ -14,3 +14,6 @@ purchased ranks. See [age and research rules](../upgrades.md).
 A migrated cannon retains the maximum HP, range, damage and firing speed of
 its purchased old grade and the original 140-unit blast. Elites and bosses
 take the same damage as ordinary enemies caught in a blast.
+
+Each Hall advancement adds 10% of Wood-age maximum HP and shell damage at the
+purchased ranks.

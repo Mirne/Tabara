@@ -424,6 +424,12 @@ func confirm_placement()->void:
  consume_events()
 
 func act(action:String)->void:
+ if action.begins_with("buy:"):
+  if screen!="mission" or sim==null: return
+  var error:String=sim.buy_supplies(selected,action.trim_prefix("buy:"))
+  if error!="": notify(error)
+  else: play_sound("gather")
+  return
  if action.begins_with("research:"):
   var kind:=action.trim_prefix("research:")
   if kind in RESEARCH_ORDER:
@@ -972,37 +978,67 @@ func draw_age_panel()->void:
  button(Rect2(1120,211,52,50),"‹","previous_age_painting",false,true,28)
  button(Rect2(1374,211,52,50),"›","next_age_painting",false,true,28)
  var kind:String=Art.BUILDING_NAMES[hall_preview_index]
+ var building:=age_preview_building(kind)
  centered(Sim.DEFINITIONS[kind].name,Rect2(1175,211,196,50),20,IVORY,true)
  if final_age:
   draw_age_portrait(hall_preview_index,age,Rect2(1146,294,254,222))
   centered(Sim.AGE_NAMES[age-1]+" age",Rect2(1120,531,306,44),28,GOLD,true)
-  centered("Research rank limit   %d"%sim.track_limit(),Rect2(1120,597,306,34),18,IVORY)
+  draw_age_stats(building,age,601)
+  draw_age_stat_line("Research rank limit",str(sim.track_limit()),674)
  else:
   var next_age:=age+1
   var unlocks:Array=[]
   for id in Sim.TRACKS:
    if Sim.TRACKS[id].unlock_age==next_age: unlocks.append(id)
-  var floor_y:=410.0 if not unlocks.is_empty() else 454.0
+  var floor_y:=396.0 if not unlocks.is_empty() else 434.0
   var height:=floor_y-274.0
   draw_age_portrait(hall_preview_index,age,Rect2(1121,274,131,height))
   draw_age_portrait(hall_preview_index,next_age,Rect2(1294,274,131,height))
   centered("→",Rect2(1252,274,42,height),22,GOLD)
   centered(Sim.AGE_NAMES[age-1],Rect2(1120,floor_y+6,133,34),19,MUTED,true)
   centered(Sim.AGE_NAMES[next_age-1],Rect2(1293,floor_y+6,133,34),19,GOLD,true)
-  var rank_y:=floor_y+78
-  label("Research rank limit",Vector2(1120,rank_y),16,MUTED)
-  var ranks:="%d → %d"%[sim.track_limit(age),sim.track_limit(next_age)]
-  draw_string(Body,Vector2(1319,rank_y),ranks,HORIZONTAL_ALIGNMENT_RIGHT,107,20,IVORY)
+  draw_age_stats(building,next_age,floor_y+62)
+  draw_age_stat_line("Research rank limit","%d → %d"%[sim.track_limit(age),sim.track_limit(next_age)],floor_y+116)
   if not unlocks.is_empty():
-   label("New research",Vector2(1120,522),15,GOLD)
+   label("New research",Vector2(1120,538),15,GOLD)
    for i in unlocks.size():
     var x:=1120+i*155
     var id:String=unlocks[i]
-    Art.research_icon(self,id,Rect2(x,532,45,45),next_age)
-    label(Sim.TRACKS[id].name,Vector2(x+47,560),15,IVORY)
+    Art.research_icon(self,id,Rect2(x,545,45,45),next_age)
+    label(Sim.TRACKS[id].name,Vector2(x+47,573),15,IVORY)
   cost_row(sim.age_cost(),Vector2(1122,619),17)
   button(Rect2(1120,646,306,64),"Advance to "+Sim.AGE_NAMES[next_age-1],"advance_age",true,sim.age_error()=="",20)
  button(Rect2(1120,734,306,58),"Build structures","construction",false,true,20)
+
+func age_preview_building(kind:String)->Dictionary:
+ var index:int=sim.singleton_index(kind)
+ if index>=0: return sim.buildings[index]
+ for node in sim.resource_nodes:
+  if node.kind==kind: return sim.make_building(kind,node.pos)
+ return sim.make_building(kind)
+
+func age_stat_quote(building:Dictionary,key:String,next_age:int)->String:
+ var site:float=sim.production_bonus(building) if key=="income" else 1.0
+ var precision:=3 if key=="income" else (1 if key=="damage" else 0)
+ var current:float=sim.stat(building,key)*site
+ var next:float=sim.stat(building,key,next_age)*site
+ return project_values(current,next,precision,next_age==sim.settlement_age)
+
+func draw_age_stats(building:Dictionary,next_age:int,y:float)->void:
+ draw_age_stat_line("Max HP",age_stat_quote(building,"hp",next_age),y)
+ var definition:Dictionary=Sim.DEFINITIONS[building.kind]
+ if definition.has("income"):
+  draw_age_stat_line(definition.resource.capitalize()+" / sec",age_stat_quote(building,"income",next_age),y+25)
+ elif definition.has("damage"):
+  draw_age_stat_line("Shot damage",age_stat_quote(building,"damage",next_age),y+25)
+
+func draw_age_stat_line(title:String,values:String,y:float)->void:
+ label(title,Vector2(1120,y),16,MUTED)
+ var width:=300.0-Body.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
+ var size_px:=19
+ while size_px>14 and Body.get_string_size(values,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x>width:
+  size_px-=1
+ draw_string(Body,Vector2(1426-width,y),values,HORIZONTAL_ALIGNMENT_RIGHT,width,size_px,IVORY)
 
 func draw_age_portrait(index:int,age:int,box:Rect2)->void:
  Art.load_age(age)
@@ -1026,7 +1062,12 @@ func draw_producer_inspector(b:Dictionary)->void:
  var max_hp:float=sim.stat(b,"hp")
 
  label(d.name,Vector2(1120,133),25,IVORY,true)
- Art.building_icon(self,d.art,Rect2(1150,148,246,145),sim.settlement_age)
+ if b.kind=="market":
+  Art.building_icon(self,d.art,Rect2(1120,156,132,133),sim.settlement_age)
+  for i in Sim.MARKET_GOODS.size():
+   draw_supply_order(Sim.MARKET_GOODS[i],Rect2(1260,149+i*74,166,68))
+ else:
+  Art.building_icon(self,d.art,Rect2(1150,148,246,145),sim.settlement_age)
  var current_column:=Rect2(1238,311,78,28) if can_preview else Rect2(1322,311,101,28)
  centered("Now" if remaining>0 else "Level %d"%b.level,current_column,17,MUTED)
  var next_income:=""
@@ -1055,6 +1096,20 @@ func draw_producer_inspector(b:Dictionary)->void:
  button(Rect2(1120,548,306,72),"Maximum level" if maxed else "Upgrade","upgrade_local",true,available,21)
  button(Rect2(1120,638,306,68),"Dismantle","clear",false,true,19)
  button(Rect2(1120,729,306,68),"Build structures","construction",false,true,20)
+
+func draw_supply_order(kind:String,rect:Rect2)->void:
+ var enabled:bool=sim.market_order_error(selected,kind)==""
+ var tint:=Color(0.94,0.96,0.88) if enabled else Color(0.64,0.65,0.6,0.92)
+ if enabled and rect.has_point(mouse): tint*=1.2
+ Art.skin(self,rect,tint,10)
+ var at:=rect.position
+ var title:="Buy %d %s"%[Sim.MARKET_BUNDLE,kind]
+ var price:="%d gold"%Sim.MARKET_GOLD_PRICE
+ Art.icon(self,Sim.RESOURCE_NAMES.find(kind),Rect2(at+Vector2(8,7),Vector2(29,29)))
+ label(title,at+Vector2(42,27),17,IVORY if enabled else MUTED)
+ Art.icon(self,2,Rect2(at+Vector2(13,40),Vector2(19,19)))
+ label(price,at+Vector2(42,54),16,RED if sim.resources.gold<Sim.MARKET_GOLD_PRICE else GOLD)
+ buttons.append({"rect":rect,"action":"buy:"+kind,"enabled":enabled,"caption":title+" · "+price})
 
 func draw_producer_stat(y:float,icon:int,title:String,column:Rect2,current:String,next:String)->void:
  column.position.y=y
@@ -1202,6 +1257,11 @@ func draw_minimap()->void:
  elif sim.terrain_revision==Map.WORKYARD_REVISION: map_image=world.workyard_overview
  if sim.terrain_revision>=3 and map_image!=null: draw_texture_rect(map_image,MINIMAP,false,Color(0.9,0.94,0.88))
  elif world.ground_view!=null: draw_texture_rect(world.ground_view.get_texture(),MINIMAP,false,Color(0.79,0.88,0.75))
+ if sim.terrain_revision>=Map.ALIGNED_WORKYARD_REVISION and world.aligned_workyard_detail!=null and map_image!=null:
+  var crop:=Rect2(Map.YARD_OVERVIEW_CROP)
+  var scale_to_map:Vector2=MINIMAP.size/map_image.get_size()
+  var rect:=Rect2(MINIMAP.position+crop.position*scale_to_map,crop.size*scale_to_map)
+  draw_texture_rect(world.aligned_workyard_detail,rect,false,Color(0.9,0.94,0.88))
  for b in sim.buildings:
   if b!=null: draw_rect(Rect2(MINIMAP.position+b.pos/Map.SIZE*MINIMAP.size-Vector2(1.5,1.5),Vector2(3,3)),GOLD if b.hp>0 else RED)
  for e in sim.enemies:

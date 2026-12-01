@@ -144,6 +144,8 @@ func run() -> void:
  game.sound_on = false
  game.set_process(false)
  game.reduced_motion = false
+ check(game.age_stat_quote(game.age_preview_building("stone"),"income",2)=="6.25 → 6.875",
+   "The unbuilt quarry quotes Wood and Stone output on its actual deposit")
  await build_producer(0)
  await press("hall")
  await press("construction")
@@ -200,7 +202,14 @@ func run() -> void:
  check(game.sim.track_level("cannon_splash") == 3 and game.sim.track_level("cannon_damage") == 1,
    "Returning to cannons retains the chosen branch for the next paid rank")
  await capture("stone-workshop")
+ await press("construction")
+ await press("select:wood")
+ await press("upgrade_local")
  await press("hall")
+ await press("next_age_painting")
+ check(game.age_stat_quote(game.age_preview_building("wood"),"income",3)=="7.7 → 8.4",
+   "The Stone to Iron comparison includes the purchased woodcutter level and its site")
+ await press("previous_age_painting")
  await press("advance_age")
  await capture("iron-hall")
  await press("construction")

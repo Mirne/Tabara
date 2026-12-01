@@ -12,7 +12,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = "--legacy" in sys.argv
-MAP_FILE = "workyards.json" if LEGACY else "back-workyards.json"
+ALIGNED = "--aligned" in sys.argv
+PREFIX = "aligned-" if ALIGNED else ("" if LEGACY else "back-")
+MAP_FILE = PREFIX + "workyards.json"
 DATA = json.loads((ROOT / "assets/world" / MAP_FILE).read_text())
 LEFT, TOP, WIDTH, HEIGHT = DATA["wear_bounds"]
 UNITS_PER_PIXEL = 2
@@ -58,7 +60,13 @@ def main():
         x, y = site["pos"]
         # The tracks fan out into working floors under the paid foundations.
         # A second pass reaches sideways to the actual log stack or rock face.
-        if not LEGACY and site["kind"] == "wood":
+        if ALIGNED and site["kind"] == "wood":
+            earth = brushed(earth, [(x - 47, y - 10), (x, y + 8), (x + 29, y - 18)], 70, 212, 12)
+        elif ALIGNED:
+            earth = brushed(earth, [(x - 48, y + 1), (x + 4, y + 15), (x + 48, y)], 82, 171, 15)
+            gravel = brushed(gravel, [(x - 91, y - 65), (x - 31, y - 58), (x + 50, y - 48), (x + 102, y - 39)], 58, 161, 17)
+            gravel = brushed(gravel, [(x - 49, y - 6), (x + 9, y + 16), (x + 54, y - 3)], 64, 170, 15)
+        elif not LEGACY and site["kind"] == "wood":
             earth = brushed(earth, [(x - 39, y - 10), (x + 4, y + 8), (x + 42, y - 12)], 71, 210, 12)
             earth = brushed(earth, [(x + 7, y + 23), (x + 40, y - 15)], 44, 190, 11)
         elif not LEGACY:
@@ -73,7 +81,7 @@ def main():
             gravel = brushed(gravel, [(x - 145, y - 8), (x - 86, y - 11), (x - 40, y + 11)], 93, 211, 20)
             gravel = brushed(gravel, [(x - 61, y + 5), (x + 9, y + 18), (x + 46, y + 16)], 52, 137, 16)
     mask = Image.merge("RGB", (earth, gravel, Image.new("L", SIZE)))
-    mask.save(ROOT / "assets/world" / ("workyard-wear.png" if LEGACY else "back-workyard-wear.png"), optimize=True)
+    mask.save(ROOT / "assets/world" / (PREFIX + "workyard-wear.png"), optimize=True)
 
 
 if __name__ == "__main__":

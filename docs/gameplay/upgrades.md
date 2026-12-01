@@ -27,6 +27,14 @@ and weapon upgrade is a separate purchase. Age advancement costs twice
 the base Hall upgrade price at Wood. Each later age costs 1.5 times the
 preceding base amount, rounded up independently for wood, stone and gold.
 
+Each paid age above Wood adds ten percentage points to maximum HP, Hall and
+tower shot damage, and Woodcutter, Quarry and Marketplace output. The age
+multiplier runs from 1.00 in Wood through 1.10 in Stone to 1.70 in Crown.
+Apply it to the stat after its local level, site and research bonuses. The Hall
+starter income and Rain of Arrows use their existing values. A standing
+building keeps its current health percentage as its maximum changes, including
+during construction. Buildings placed afterward inherit the age immediately.
+
 ## Tower research
 
 Each weapon has three branches. Damage is available in Wood, arrow reach
@@ -53,5 +61,9 @@ ranks. Older settlements begin at Wood. Purchased old grades preserve
 HP, range, cadence and damage on standing and replacement towers. The
 damage branch begins at the old paid level, even when that exceeds Wood's
 rank cap. Other branches begin at one and improve the retained stat. Moving
-between ages preserves the settlement, current health, local levels, global
+between ages preserves the settlement, current health fraction, local levels, global
 wall and Regeneration ranks and damage already captured by a Rain cast.
+
+Format 13 stores HP at the current settlement age. A format-12 save carries
+its health fraction into the saved age once, retaining elapsed time, stockpiles
+and paid levels. Earlier formats begin in Wood.

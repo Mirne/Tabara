@@ -95,3 +95,19 @@ An opening saved on the previous two-yard layout with only its original Hall
 can adopt the new sites if every live enemy remains on open terrain. Preserve
 established settlements' geography, paid buildings and levels. Both single-site
 layouts receive the revised wood and stone income.
+
+## Workyards, Marketplace purchases and age bonuses after v0.13.2
+
+Start new settlements with 360 gold. Existing settlements keep their balance.
+The Marketplace again offers 60 wood or 60 stone for 90 gold, with immediate
+delivery at the historical v0.9 prices. Passive gold and local upgrades continue.
+
+Move the timber foundation and rear quarry one construction cell to the right
+on fresh maps. Align the trails, stocks and rock face with their buildings.
+Hall-only openings may adopt the layout when active enemies have clear ground.
+Keep paid foundations in place.
+
+The owner asked for stronger buildings and more productive gathering sites
+when the Hall advances. Each age adds 10% of the Wood-age value at the
+building's current upgrade level to maximum HP, shot damage and producer
+output. The Hall's age comparison shows the actual gains before purchase.

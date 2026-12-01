@@ -19,6 +19,7 @@ merged into main so their fixed URLs remain reachable. Older reports and art
 are available through the release tags linked in `docs/HISTORY.md`.
 
 Before removing runtime art or geography, check legacy save layouts 0–5, the
-original two-workyard layout 6 and the rear-quarry layout 7. Keep signing keys outside Git. For gameplay or
+first single-site layout 6, rear-quarry layout 7 and aligned workyards layout 8.
+Keep signing keys outside Git. For gameplay or
 runtime asset changes, use `tools/verify.py` (add `--ui` when rendering or mobile
 interaction is affected) with an isolated `XDG_DATA_HOME`.

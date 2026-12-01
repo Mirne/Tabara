@@ -1,5 +1,8 @@
 # Mission victory
 
+New settlements begin with 450 wood, 320 stone and 360 gold. Continuing a
+settlement restores its saved stockpile. The starting grant is applied once.
+
 Warlords enter at 05:00 and 10:00 with increasing strength. At 15:00 a much
 stronger final Warlord enters from the western entrance. The clock keeps running
 and normal waves continue. The mission wins only when that specific boss dies

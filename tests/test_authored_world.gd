@@ -33,7 +33,7 @@ func run()->void:
   check(valid and count>5000,"Every cached route descends safely without corner cutting for layout %d"%layout)
   var original=Sim.new(43,layout)
   original.resources={"wood":400.0,"stone":300.0,"gold":200.0}
-  if layout==Map.WORKYARD_REVISION: original.build_at(original.resource_nodes[0].pos,"wood")
+  if layout in [Map.WORKYARD_REVISION,Map.REAR_WORKYARD_REVISION]: original.build_at(original.resource_nodes[0].pos,"wood")
   original.step(7)
   var restored=Sim.restore(JSON.parse_string(JSON.stringify(original.snapshot(),"",true,true)))
   check(restored!=null and restored.terrain_revision==layout and restored.buildings[0].pos==Map.HALL and restored.enemies[0].pos.is_equal_approx(original.enemies[0].pos),"Save roundtrip retains geography and units for layout %d"%layout)
@@ -45,10 +45,19 @@ func run()->void:
    check(migrated!=null and migrated.terrain_revision==layout and migrated.resources==original.resources and migrated.enemies[0].pos.is_equal_approx(original.enemies[0].pos),"Version four settlements retain original geography %d"%layout)
  var s=Sim.new(19)
  s.resources={"wood":1e8,"stone":1e8,"gold":1e8}
- check(s.terrain_revision==Map.REAR_WORKYARD_REVISION,"New settlements use the rear workyards")
+ check(s.terrain_revision==Map.ALIGNED_WORKYARD_REVISION,"New settlements use the aligned workyards")
  var old:=Map.resource_nodes(Map.WORKYARD_REVISION)
  check(old[0].pos==Vector2(4800,2480) and old[1].pos==Vector2(4680,3120),"Paid original settlements keep both working landings")
- check(s.resource_nodes[0].pos==Vector2(4880,2480) and s.resource_nodes[1].pos.x>=Map.HALL.x+500,"The timber landing reaches the north canopy and the quarry lies behind the Hall")
+ var rear:=Map.resource_nodes(Map.REAR_WORKYARD_REVISION)
+ check(rear[0].pos==Vector2(4880,2480) and rear[1].pos==Vector2(5400,2880),"Paid revision 7 settlements keep the rear workyards")
+ for i in rear.size():
+  check(s.resource_nodes[i].pos==rear[i].pos+Vector2(Map.CELL,0),"Each revised yard site stands exactly one grid cell to the right")
+  var corner:=Map.cell_of(Map.resource_rect(i,s.terrain_revision).position)
+  for dy in 4:
+   for dx in 4:
+    check(Map.cell_terrain(corner+Vector2i(dx,dy),s.terrain_revision)==10+i,"Every foundation cell belongs to the matching workyard")
+ check(s.snap_position(Vector2(5110,2420),"wood")!=s.resource_nodes[0].pos,"The sealed eastern timber pocket cannot snap to the working landing")
+ check(s.snap_position(Vector2(4941,2457),"wood")==s.resource_nodes[0].pos,"A tap on the cut logs selects the actual saw-shed foundation")
  check(Map.cell_terrain(Map.cell_of(Vector2(5110,2420)),s.terrain_revision)==6 and not s.navigation.passable(Vector2(5110,2420)),"Continuous canopy closes the retired eastern timber pocket")
  check(s.placement_error(Vector2(5110,2420),"wood")!="","Retired timber-road end is not another producer site")
  check(Map.cell_terrain(Map.cell_of(Vector2(5460,2780)),s.terrain_revision)==3 and not s.navigation.passable(Vector2(5460,2780)),"The solid limestone bench beside the quarry blocks movement and construction")

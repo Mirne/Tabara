@@ -12,9 +12,11 @@ func run()->void:
  game.set_process(false)
  game.music_player.stop()
  game.sound_on=false
+ var aligned := "--aligned-workyards" in OS.get_cmdline_user_args()
  var workyards := "--workyards" in OS.get_cmdline_user_args()
  var rear := "--rear-workyards" in OS.get_cmdline_user_args()
  var layout:int=FrontierMap.REAR_WORKYARD_REVISION if rear else (6 if workyards else 5)
+ if aligned: layout=FrontierMap.ALIGNED_WORKYARD_REVISION
  var sim=load("res://scripts/simulation.gd").new(17,layout)
  sim.buildings.clear()
  sim.enemies.clear()
@@ -41,10 +43,13 @@ func run()->void:
  await settle()
  world.queue_redraw()
  await settle()
- if workyards or rear:
+ if workyards or rear or aligned:
   var overview := view.get_texture().get_image()
   overview.resize(640,400,Image.INTERPOLATE_LANCZOS)
   var image_path:="res://assets/world/back-workyards-overview.webp" if rear else "res://assets/world/workyards-overview.webp"
+  if aligned:
+   overview=overview.get_region(FrontierMap.YARD_OVERVIEW_CROP)
+   image_path="res://assets/world/aligned-workyards-detail.webp"
   var result := overview.save_webp(image_path,true,0.9)
   quit(0 if result == OK else 1)
   return

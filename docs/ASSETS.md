@@ -176,6 +176,12 @@ with `python tools/bake_workyard_tracks.py` after editing the routes in
 `workyards.json`. Regenerate the rendered revision 6 minimap with
 `godot --path . --script tools/capture_authored.gd -- --workyards`.
 
+Revision 8 aligns the saw shed over the landing and the crane against the shelf.
+Rebuild its ground mask with `python tools/bake_workyard_tracks.py --aligned`
+and its 82 × 78 minimap detail with
+`godot --path . --script tools/capture_authored.gd -- --aligned-workyards`.
+The detail fits over the revision 7 overview, shared by both layouts.
+
 ## Timber and limestone works
 
 ImageGen painted sixteen producer sprites on two transparent 4×2 sheets.

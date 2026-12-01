@@ -39,6 +39,7 @@ var legacy_stronghold_overview:Texture2D
 var environment_layer:Node2D
 var woodland_surface:ImageTexture
 var workyard_overview:Texture2D
+var aligned_workyard_detail:Texture2D
 var back_workyard_overview:Texture2D
 
 func _ready()->void:
@@ -46,6 +47,8 @@ func _ready()->void:
  mountain_sprites=Map.mountain_sprites()
  legacy_ridges=Map.legacy_mountain_sprites()
  landmarks=Map.authored_landmarks()
+ if ResourceLoader.exists("res://assets/world/aligned-workyards-detail.webp"):
+  aligned_workyard_detail=load("res://assets/world/aligned-workyards-detail.webp")
  if ResourceLoader.exists("res://assets/world/back-workyards-overview.webp"):
   back_workyard_overview=load("res://assets/world/back-workyards-overview.webp")
  if ResourceLoader.exists("res://assets/world/workyards-overview.webp"):
@@ -302,6 +305,8 @@ func draw_building(index:int)->void:
      var stock := Vector2(109,14) if b.kind=="wood" else Vector2(-106,5)
      if sim.terrain_revision>=Map.REAR_WORKYARD_REVISION:
       stock=Vector2(60,5) if b.kind=="wood" else Vector2(73,-10)
+     if sim.terrain_revision>=Map.ALIGNED_WORKYARD_REVISION:
+      stock=Vector2(37,2) if b.kind=="wood" else Vector2(57,-24)
      var doorway := Vector2(-18,30) if b.kind=="wood" else Vector2(20,28)
      var progress:=sin(phase)
      worker = p + doorway.lerp(stock,smoothstep(-0.86,0.86,progress))
@@ -353,9 +358,12 @@ func draw_deposit(index:int)->void:
  var node:Dictionary=game.sim.resource_nodes[index]
  if game.sim.terrain_revision>=Map.REAR_WORKYARD_REVISION:
   if node.kind=="wood":
-   atlas_object(WORKYARD_ART,0,Vector2i(2,1),node.pos+Vector2(44,-8),Vector2(104,70),Vector2(0.5,1.0))
+   var stack:=Vector2(21,-23) if game.sim.terrain_revision>=Map.ALIGNED_WORKYARD_REVISION else Vector2(44,-8)
+   atlas_object(WORKYARD_ART,0,Vector2i(2,1),node.pos+stack,Vector2(104,70),Vector2(0.5,1.0))
   else:
-   draw_texture_rect(preload("res://assets/world/rear-limestone.webp"),Rect2(node.pos+Vector2(-100,-120),Vector2(264,94)),false)
+   var previous:Array=Map.back_workyards.nodes[index].pos
+   var face:=Vector2(previous[0],previous[1])+Vector2(-100,-120)+Map.limestone_shift(game.sim.terrain_revision)
+   draw_texture_rect(preload("res://assets/world/rear-limestone.webp"),Rect2(face,Vector2(264,94)),false)
   return
  if game.sim.terrain_revision >= Map.WORKYARD_REVISION:
   var wood:bool=node.kind=="wood"
@@ -457,9 +465,14 @@ func configure_ground(revision:int)->void:
   material.set_shader_parameter("surface_mask",woodland_surface if revision>=3 else surface_mask)
   if revision>=Map.WORKYARD_REVISION:
    var rear:=revision>=Map.REAR_WORKYARD_REVISION
-   var area:Array=Map.back_workyards.wear_bounds if rear else Map.workyards.wear_bounds
+   var yard_data:Dictionary=Map.back_workyards if rear else Map.workyards
+   var wear:Texture2D=preload("res://assets/world/back-workyard-wear.png") if rear else preload("res://assets/world/workyard-wear.png")
+   if revision>=Map.ALIGNED_WORKYARD_REVISION:
+    yard_data=Map.aligned_workyards
+    wear=preload("res://assets/world/aligned-workyard-wear.png")
+   var area:Array=yard_data.wear_bounds
    material.set_shader_parameter("workyard_area",Vector4(area[0],area[1],area[2],area[3]))
-   material.set_shader_parameter("workyard_wear",preload("res://assets/world/back-workyard-wear.png") if rear else preload("res://assets/world/workyard-wear.png"))
+   material.set_shader_parameter("workyard_wear",wear)
    if rear:
     material.set_shader_parameter("use_rear_roads",true)
     material.set_shader_parameter("rear_roads",preload("res://assets/world/back-road.png"))

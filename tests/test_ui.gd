@@ -74,7 +74,7 @@ func run()->void:
  await action("new")
  check(game.screen=="briefing","New settlement opens the briefing")
  await action("start")
- check(game.screen=="mission" and game.sim.terrain_revision==game.Map.REAR_WORKYARD_REVISION,"Mission selects the rear quarry layout")
+ check(game.screen=="mission" and game.sim.terrain_revision==game.Map.ALIGNED_WORKYARD_REVISION,"Mission selects the aligned workyards")
  check(game.sim.enemies[0].progress<100 and game.sim.enemies[0].pos.x<400,"Enemies start at the western entrance")
  check(game.selected==-1 and visible_action("build:workshop"),"Initial catalogue shows all construction tools")
  var big:=true
@@ -163,19 +163,44 @@ func run()->void:
  check(not visible_action("repair") and visible_action("clear"),"Workshop maintenance offers dismantling and automatic regeneration status")
  await action("workshop_research")
  check(visible_action("research:regeneration"),"Workshop navigation returns to upgrades")
- # Marketplace shows concrete income upgrades and no trade actions.
+ # Supply orders and the local income upgrade share the live Marketplace panel.
  check(game.sim.build_at(Vector2(5120,3040),"market")=="","Fixture builds a paid marketplace clear of both yards")
  var market_index:int=game.sim.buildings.size()-1
  game.sim.buildings[market_index].age=10
  game.selected=market_index
  await frame()
- check(visible_action("upgrade_local") and not visible_action("trade"),"Marketplace offers income upgrades and no trade screen")
+ check(visible_action("upgrade_local") and visible_action("buy:wood") and visible_action("buy:stone"),"Marketplace offers income upgrades and both supply orders")
  for control in game.buttons:
   if control.action=="upgrade_local": check(control.caption=="Upgrade","Local purchase caption is simply Upgrade")
  var previous_income:float=game.sim.income_rates().gold
  await action("upgrade_local")
  check(game.sim.income_rates().gold>previous_income,"Marketplace upgrade increases displayed passive gold")
  await capture("marketplace")
+ game.set_process(false)
+ game.sim.resources.gold=180.0
+ game.queue_redraw()
+ await frame()
+ var wood_before:float=game.sim.resources.wood
+ var stone_before:float=game.sim.resources.stone
+ for kind in ["wood","stone"]:
+  for control in game.buttons:
+   if control.action!="buy:"+kind: continue
+   check(control.caption=="Buy 60 %s · 90 gold"%kind and control.enabled and control.rect.size.y>=60,"Funded purchase shows a touch-sized exact "+kind+" quote")
+   var point:Vector2=control.rect.get_center()
+   var funds:float=game.sim.resources.gold
+   touch(0,point,true)
+   await frame()
+   check(game.sim.resources.gold==funds,"Pressing the "+kind+" order waits for touch release")
+   touch(0,point,false)
+   await frame()
+   check(game.sim.resources.gold==funds-90,"Releasing the "+kind+" order spends exactly 90 gold")
+ game.queue_redraw()
+ await frame()
+ check(game.selected==market_index and game.screen=="mission" and is_equal_approx(game.sim.resources.wood-wood_before,60)
+   and is_equal_approx(game.sim.resources.stone-stone_before,60),"Both deliveries arrive while the live market stays open")
+ for control in game.buttons:
+  if control.action.begins_with("buy:"): check(not control.enabled,"Unaffordable "+control.action+" is disabled")
+ game.set_process(true)
  game.sim.clear_at(market_index)
  game.selected=-1
  game.sim.resources={"wood":100000.0,"stone":100000.0,"gold":100000.0}

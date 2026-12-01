@@ -1,8 +1,9 @@
 # Quarry / Stonemason
 
-A new settlement has one stone yard at (5400, 2880), behind the Hall and
+A new settlement has one stone yard at (5440, 2880), behind the Hall and
 east of the western assault approach. The working floor faces the rear
-haul road, with an exposed limestone bench at its back. The formation draws
+haul road. The crane sits one grid cell to the right of the earlier rear-yard
+layout, in the recess of the exposed limestone bench. The formation draws
 under the crane and stays in place during construction, destruction and
 rebuilding. Select the Stonemason, tap its green foundation and confirm.
 Resource scenery remains unselectable.
@@ -27,3 +28,7 @@ their 8% curve at every level.
 Each age painting shows its lifting equipment and dressed limestone above the existing workyard foundation.
 
 Its local panel shows the current age’s quarry painting, the stone produced per second at this site and the next paid level’s output and maximum HP. While the structure is being built, show zero current production, the completed rate and the remaining construction time.
+
+Hall ages multiply maximum HP and stone output at the purchased local level.
+Stone adds 10% of the Wood-age figures. Each later age adds another ten
+percentage points.

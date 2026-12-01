@@ -63,10 +63,12 @@ func check_progression() -> void:
     "Age and every independently purchased specialization survive JSON at age "+str(age))
   if age < Sim.AGE_NAMES.size():
    var hall: Dictionary = sim.buildings[0].duplicate()
+   var hall_next_hp:float=sim.stat(hall,"hp",age+1)
    var price: Array = sim.age_cost()
    var before: Dictionary = sim.resources.duplicate()
    check(sim.advance_age().is_empty() and sim.settlement_age == age+1, "Advance exactly one age")
-   check(sim.buildings[0] == hall and paid(before,sim.resources,price), "Age costs the displayed resources and preserves the Hall")
+   hall.hp=hall_next_hp
+   check(sim.buildings[0] == hall and paid(before,sim.resources,price), "Age costs the displayed resources and grows a healthy Hall to the quoted maximum")
  var completed: Dictionary = sim.snapshot()
  check(not sim.advance_age().is_empty() and completed == sim.snapshot(), "No age past Crown or further age charge")
  var broke = funded()
@@ -176,6 +178,70 @@ func durable_enemy(sim, position: Vector2):
  enemy.max_hp = enemy.hp
  return enemy
 
+func check_building_growth()->void:
+ var sim=Sim.new(31)
+ for node in sim.resource_nodes:
+  check(sim.build_at(node.pos,node.kind)=="","Construct the working "+node.kind+" yard")
+ check(sim.build_at(Vector2(5120,3040),"market")=="","Build a gold producer in an ordinary opening")
+ sim.step(7)
+ check(sim.upgrade_at(sim.singleton_index("wood"))=="","Invest in the woodcutter before advancing")
+ var wood:Dictionary=sim.buildings[sim.singleton_index("wood")]
+ var stone:Dictionary=sim.buildings[sim.singleton_index("stone")]
+ wood.hp=sim.stat(wood,"hp")*0.4
+ var pre_age_wood:float=sim.stat(wood,"income")*sim.production_bonus(wood)
+ var next_age_wood:float=sim.stat(wood,"income",2)*sim.production_bonus(wood)
+ check(is_equal_approx(pre_age_wood,7) and is_equal_approx(next_age_wood,7.7),"Stone's wood quote includes its paid local level")
+ check(sim.advance_age()=="","The opening pays the actual Stone price")
+ check(is_equal_approx(sim.stat(wood,"hp"),300*1.085*1.1) and is_equal_approx(wood.hp/sim.stat(wood,"hp"),0.4),
+   "The stronger paid woodcutter keeps its wounds")
+ var rates:Dictionary=sim.income_rates()
+ check(is_equal_approx(rates.wood,8.5) and is_equal_approx(rates.stone,7.325) and is_equal_approx(rates.gold,2.3),
+   "Stone applies to all producer outputs alongside the Hall's starter income")
+ var stock:Dictionary=sim.resources.duplicate()
+ for tick in 60: sim.step(0.05)
+ for kind in Sim.RESOURCE_NAMES:
+  check(is_equal_approx(sim.resources[kind]-stock[kind],3.0*rates[kind]),"Actual Stone income credits "+kind)
+ check(is_equal_approx(stone.hp,380*1.1),"Full quarry stays at full age-adjusted HP")
+ for kind in Sim.DEFINITIONS:
+  var placed:Dictionary=sim.make_building(kind,Sim.World.HALL)
+  check(is_equal_approx(placed.hp,float(Sim.DEFINITIONS[kind].hp)*1.1),"New Stone "+kind+" inherits maximum HP")
+  if Sim.DEFINITIONS[kind].has("damage"):
+   check(is_equal_approx(sim.stat(placed,"damage"),float(Sim.DEFINITIONS[kind].damage)*1.1),"Stone weapon gains damage: "+kind)
+   check(sim.stat(placed,"period")==sim.stat(placed,"period",1) and sim.stat(placed,"range")==sim.stat(placed,"range",1),"Aging preserves range and cadence: "+kind)
+
+func check_age_hp_migration()->void:
+ var old=funded()
+ var node:Dictionary=old.resource_nodes[0]
+ check(old.upgrade_at(0)=="" and old.build_at(node.pos,node.kind)=="","Prepare previously purchased and building structures")
+ check(old.build_at(Vector2(6100,2800),"wall")=="" and old.start_research("wall")=="","Build a section and buy wall health before migrating")
+ var old_wall:Dictionary=old.buildings[-1]
+ old_wall.hp=old.stat(old_wall,"hp")*0.2
+ old.buildings[0].hp=old.stat(old.buildings[0],"hp")*0.375
+ var historical:Dictionary=old.snapshot()
+ # Format 12 recorded the absolute Wood-scale HP at every age.
+ historical.version=12
+ historical.settlement_age=8
+ var loaded=Sim.restore(historical)
+ check(loaded!=null,"A pre-bonus Crown save loads")
+ if loaded==null: return
+ for i in old.buildings.size():
+  var b:Dictionary=loaded.buildings[i]
+  check(b.level==old.buildings[i].level and b.age==old.buildings[i].age and is_equal_approx(b.hp,old.buildings[i].hp*1.7),
+    "Crown migrates health in place for "+b.kind)
+ check(loaded.resources==old.resources and is_equal_approx(loaded.buildings[0].hp/loaded.stat(loaded.buildings[0],"hp"),0.375),
+   "Historical funds and damage fraction survive migration")
+ var wall:Dictionary=loaded.buildings[-1]
+ check(is_equal_approx(loaded.stat(wall,"hp"),float(Sim.DEFINITIONS.wall.hp)*1.085*1.7)
+   and is_equal_approx(wall.hp/loaded.stat(wall,"hp"),0.2),"Crown and purchased wall health both apply to the damaged section")
+ var current:Dictionary=loaded.snapshot()
+ var second=Sim.restore(JSON.parse_string(JSON.stringify(current,"",true,true)))
+ check(current.version==13 and second!=null and second.buildings==loaded.buildings,"Resuming the migrated save never reapplies age HP")
+ var corrupt:Dictionary=current.duplicate(true)
+ corrupt.buildings[0].hp=loaded.stat(loaded.buildings[0],"hp")+1.0
+ check(Sim.restore(corrupt)==null, "Over-maximum HP is rejected on the new scale")
+ historical.buildings[0].hp=old.stat(old.buildings[0],"hp")+1.0
+ check(Sim.restore(historical)==null,"Over-maximum HP is rejected on the historical scale")
+
 func check_weapons() -> void:
  var sim = funded()
  sim.advance_age()
@@ -184,6 +250,8 @@ func check_weapons() -> void:
  for id in Sim.TRACKS:
   upgrade_and_check(sim,id)
  check(is_equal_approx(quoted_barrage,sim.rain_damage()), "The Arrowheads quote matches the damage dealt by the next barrage")
+ check(is_equal_approx(sim.track_value("arrow_damage"),30*1.1*1.2) and is_equal_approx(sim.track_value("cannon_damage"),110*1.1*1.2),
+   "Iron damage stacks with previously purchased Workshop ranks")
  check(sim.build_at(Vector2(6200,2800),"arrow").is_empty(), "Construct replacement arrow tower with purchased traits")
  var tower: Dictionary = sim.buildings[-1]
  tower.age = 10
@@ -213,6 +281,8 @@ func check_weapons() -> void:
 
 func run() -> void:
  check_progression()
+ check_building_growth()
+ check_age_hp_migration()
  check_migration()
  for layout in range(Sim.World.WORKYARD_REVISION,Sim.World.AUTHORED_REVISION+1):
   check_workyard_income(layout)

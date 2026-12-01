@@ -21,3 +21,8 @@ Hall and can be changed without spending supplies. On reaching Crown the
 player can inspect each fully advanced building. For new Workshop projects,
 show the actual next-age research painting beside the project name. The
 price and Advance action remain in a fixed position, separate from browsing.
+
+Age advancement increases the maximum HP of every building, the Hall and tower
+shot damage, and wood, stone and Marketplace production. The Hall age
+comparison shows the relevant current and next values for the browsed
+building. The Hall supplies its original starter income at every age.

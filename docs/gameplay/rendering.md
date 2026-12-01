@@ -43,6 +43,11 @@ beyond the Hall with a continuous, grass-capped limestone ledge and a working ap
 Resource scenery shares its producer's draw order. Preserve the geography of
 earlier paid settlements when loading their map revision.
 
+For the east-shifted yards, lead the existing timber and quarry tracks to the
+new foundations. Keep the cut stack against the saw shed and the worked
+limestone behind the crane. Workers cross the occupied apron toward their
+own resource. Preserve the forest cover over the retired logging clearing.
+
 ## Settlement ages and Workshop presentation
 
 The Hall opens its Age panel from the top bar or a tap on the building. Its

@@ -1,0 +1,193 @@
+{
+  "arrow_hit": {
+    "after": 17.0,
+    "before": 50.0,
+    "elapsed": 50.64999999999926,
+    "kind": "raider"
+  },
+  "at_stone": {
+    "arrow": {
+      "damage": 33.0,
+      "health": 715.0000000000001,
+      "level": 1,
+      "maximum_hp": 715.0000000000001
+    },
+    "hall": {
+      "damage": 46.2,
+      "health": 4620.0,
+      "level": 1,
+      "maximum_hp": 4620.0
+    },
+    "market": {
+      "health": 495.00000000000006,
+      "level": 1,
+      "maximum_hp": 495.00000000000006,
+      "yield_per_second": 2.2
+    },
+    "stone": {
+      "health": 418.00000000000006,
+      "level": 1,
+      "maximum_hp": 418.00000000000006,
+      "yield_per_second": 6.875
+    },
+    "wood": {
+      "health": 330.0,
+      "level": 1,
+      "maximum_hp": 330.0,
+      "yield_per_second": 5.5
+    }
+  },
+  "at_wood": {
+    "arrow": {
+      "damage": 30.0,
+      "health": 650.0,
+      "level": 1,
+      "maximum_hp": 650.0
+    },
+    "hall": {
+      "damage": 42.0,
+      "health": 4200.0,
+      "level": 1,
+      "maximum_hp": 4200.0
+    },
+    "market": {
+      "health": 450.0,
+      "level": 1,
+      "maximum_hp": 450.0,
+      "yield_per_second": 2.0
+    },
+    "stone": {
+      "health": 380.0,
+      "level": 1,
+      "maximum_hp": 380.0,
+      "yield_per_second": 6.25
+    },
+    "wood": {
+      "health": 300.0,
+      "level": 1,
+      "maximum_hp": 300.0,
+      "yield_per_second": 5.0
+    }
+  },
+  "checks": 91,
+  "credited_stone_age": {
+    "gold": 2.2999999999999687,
+    "stone": 7.325000000000159,
+    "wood": 6.2999999999999545
+  },
+  "failures": 0,
+  "foundations": [
+    "(4920.0, 2480.0)",
+    "(5440.0, 2880.0)"
+  ],
+  "opening": {
+    "gold": 360.0,
+    "stone": 320.0,
+    "wood": 450.0
+  },
+  "purchase_stone": {
+    "after": {
+      "gold": 102.50000000000102,
+      "stone": 289.26250000000095,
+      "wood": 282.04999999999905
+    },
+    "before": {
+      "gold": 192.50000000000102,
+      "stone": 229.26250000000095,
+      "wood": 282.04999999999905
+    }
+  },
+  "purchase_wood": {
+    "after": {
+      "gold": 192.50000000000102,
+      "stone": 229.26250000000095,
+      "wood": 282.04999999999905
+    },
+    "before": {
+      "gold": 282.500000000001,
+      "stone": 229.26250000000095,
+      "wood": 222.04999999999905
+    }
+  },
+  "reloaded": {
+    "elapsed": 49.9999999999993,
+    "stats": {
+      "arrow": {
+        "damage": 33.0,
+        "health": 715.0000000000001,
+        "level": 1,
+        "maximum_hp": 715.0000000000001
+      },
+      "hall": {
+        "damage": 46.2,
+        "health": 4620.0,
+        "level": 1,
+        "maximum_hp": 4620.0
+      },
+      "market": {
+        "health": 495.00000000000006,
+        "level": 1,
+        "maximum_hp": 495.00000000000006,
+        "yield_per_second": 2.2
+      },
+      "stone": {
+        "health": 418.00000000000006,
+        "level": 1,
+        "maximum_hp": 418.00000000000006,
+        "yield_per_second": 6.875
+      },
+      "wood": {
+        "health": 358.05,
+        "level": 2,
+        "maximum_hp": 358.05,
+        "yield_per_second": 7.7
+      }
+    },
+    "stock": {
+      "gold": 85.29999999999967,
+      "stone": 389.06249999999454,
+      "wood": 233.24999999999568
+    }
+  },
+  "saved": {
+    "elapsed": 49.9999999999993,
+    "stats": {
+      "arrow": {
+        "damage": 33.0,
+        "health": 715.0000000000001,
+        "level": 1,
+        "maximum_hp": 715.0000000000001
+      },
+      "hall": {
+        "damage": 46.2,
+        "health": 4620.0,
+        "level": 1,
+        "maximum_hp": 4620.0
+      },
+      "market": {
+        "health": 495.00000000000006,
+        "level": 1,
+        "maximum_hp": 495.00000000000006,
+        "yield_per_second": 2.2
+      },
+      "stone": {
+        "health": 418.00000000000006,
+        "level": 1,
+        "maximum_hp": 418.00000000000006,
+        "yield_per_second": 6.875
+      },
+      "wood": {
+        "health": 358.05,
+        "level": 2,
+        "maximum_hp": 358.05,
+        "yield_per_second": 7.7
+      }
+    },
+    "stock": {
+      "gold": 85.29999999999967,
+      "stone": 389.06249999999454,
+      "wood": 233.24999999999568
+    }
+  },
+  "screen_size": "(1544, 720)"
+}

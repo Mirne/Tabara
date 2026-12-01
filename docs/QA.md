@@ -1,3 +1,15 @@
+# Marketplace, age bonuses and aligned workyards
+
+A 91-check opening played through the touch interface in Godot 4.6.3 at
+1544×720. The settlement started with 360 gold, built both workyards on the
+new foundations, bought 60 wood and 60 stone for 90 gold each and advanced to
+Stone. The Woodcutter rose from 5 to 5.5 wood per second, the quarry from 6.25
+to 6.875 stone and the Marketplace from 2 to 2.2 gold. A purchased Woodcutter
+upgrade then produced 7.7 wood per second. A Stone-age tower hit a raider for
+33 damage. Closing and reloading preserved all stockpiles, building health
+and purchased levels. [Touch receipts](verification/workyards/market-age.json) ·
+[Marketplace and age panels](screenshots/market-age.webp) · [Workyard comparison](screenshots/aligned-workyards.webp).
+
 # Android v0.13.2
 
 Version code 15 uses the same signing certificate as v0.13.1. The APK is 104,396,713 bytes with SHA-256

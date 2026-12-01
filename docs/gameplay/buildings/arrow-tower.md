@@ -13,3 +13,7 @@ See [age and research rules](../upgrades.md).
 
 A migrated tower retains the maximum HP, range, damage and firing speed of
 its purchased old grade. Ordinary enemy damage applies at every rank.
+
+Each Hall advancement adds 10% of Wood-age maximum HP and shot damage at the
+purchased ranks. Rain continues to use the Arrowheads rank at the time of
+casting.
