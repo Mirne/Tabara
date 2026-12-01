@@ -21,20 +21,20 @@ from xml.etree import ElementTree
 from PIL import Image, ImageChops, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = "com.tabara.lasthearth"
+PACKAGE = os.environ.get("ANDROID_PACKAGE_ID", "com.tabara.lasthearth")
 # Production templates disable Android run-as. Rooted test emulators can inspect
 # the very same release APK using its private data directory.
 ROOTED_EMULATOR = os.environ.get("ANDROID_TEST_ROOT") == "1"
 SAVE_DIRECTORY = f"/data/data/{PACKAGE}/files"
 SAVE_FILE = SAVE_DIRECTORY + "/frontier-settlement.json"
-APK = Path(os.environ.get("ANDROID_APK", ROOT / "builds/tabara-frontier-v0.13.2.apk"))
+APK = Path(os.environ.get("ANDROID_APK", ROOT / "builds/tabara-frontier-v0.14.0.apk"))
 OUT = ROOT / "test-results" / Path(os.environ.get("ANDROID_REPORT_NAME", "android-frontier")).name
 ADB = os.environ.get("ANDROID_ADB", "adb")
 SERIAL = os.environ.get("ANDROID_SERIAL", "emulator-5554")
 PORT = os.environ.get("ANDROID_ADB_PORT", "5037")
 TIMEOUT = float(os.environ.get("ANDROID_COMMAND_TIMEOUT", "90"))
 TAP_DELAY = float(os.environ.get("ANDROID_TAP_DELAY", "3"))
-CURRENT_YARDS = {"wood": (4880, 2480), "stone": (5400, 2880)}
+CURRENT_YARDS = {"wood": (4920, 2480), "stone": (5440, 2880)}
 checks: list[dict] = []
 size = (1280, 720)
 started = 0.0
@@ -391,7 +391,7 @@ def native_checks(back_only=False):
             screen("04-built-and-paused")
             data = wait_saved_structure(16, "wall")
             paid_defenses = data
-            check(data["version"] == 12 and data["terrain_revision"] == 7 and data["settlement_age"] == 1, "Native mission starts in Wood age on the two-yard terrain")
+            check(data["version"] == 13 and data["terrain_revision"] == 8 and data["settlement_age"] == 1, "Native mission starts in Wood age on the two-yard terrain")
             for index, kind in [(1, "wood"), (2, "stone"), (3, "arrow"), (4, "arrow")]:
                 check(data["buildings"][index]["kind"] == kind, "Native touch constructs " + kind)
                 check(len(data["buildings"][index]["pos"]) == 2, "Native save retains " + kind + " world coordinates")
@@ -439,7 +439,7 @@ def native_checks(back_only=False):
             tap(1338, 43)
             checkpoint = save()
             paid_defenses = checkpoint
-            check(checkpoint["version"] == 12 and checkpoint["terrain_revision"] == 7,
+            check(checkpoint["version"] == 13 and checkpoint["terrain_revision"] == 8,
                   "Resumed checkpoint retains the current save format and map")
             check(checkpoint["tower_tracks"]["arrow_damage"] == 1 and checkpoint["regeneration_level"] == 0,
                   "Resumed checkpoint starts before the remaining paid upgrade tests")

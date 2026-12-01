@@ -135,9 +135,10 @@ emulator. For a release template, use a disposable rooted AOSP emulator with
 `adb root` and `ANDROID_TEST_ROOT=1` so the harness can verify the app's saved
 state.
 
-`tests/android_patch_update.py` starts a fresh game in the public v0.13.1 APK.
+`tests/android_patch_update.py` starts a fresh game in the public v0.13.2 APK.
 It buys both yards, a Workshop, Stone age, Arrowheads and a woodcutter upgrade
-at their regular prices. It installs v0.13.2 over that game and checks the save,
+at their regular prices. With a v0.14.0 APK signed by the original key it can
+install that update over the game and check the save,
 camera, stockpiles, positions, paid levels and in-game income after cold launch.
 It then builds both revised workyards in a fresh mission, buys their first
 upgrades and measures the materials actually credited per game second. The older
@@ -145,8 +146,9 @@ upgrades and measures the materials actually credited per game second. The older
 age advancements with a controlled budget. Both upgrade checks preserve any
 settlement already on the disposable emulator.
 
-The manually triggered Android GitHub workflow verifies the APK checksum and
-runs the patch update on Android 16 at 1544×720 by default. Its options include
+The Android GitHub workflow defaults to a fresh Playtest build on Android 16
+at 1544×720. The signed-update option checks the original certificate and the
+APK checksum before running the in-place update test. Other options include
 API 24, 35 and 36, the full fresh-install smoke test and a system Back check. See the
 [verification record](docs/QA.md), [game design](docs/DESIGN.md) and
 [art credits](docs/ASSETS.md).

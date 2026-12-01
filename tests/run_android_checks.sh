@@ -25,8 +25,12 @@ if [[ "$TABARA_BACK_PROBE" == true ]]; then
   exec "$test_python" tests/android_smoke.py --back-probe
 fi
 
-ANDROID_PREVIOUS_APK="$RUNNER_TEMP/tabara-v0131.apk" ANDROID_REPORT_NAME=android-patch-upgrade \
-  "$test_python" tests/android_patch_update.py
+if [[ "$TABARA_PACKAGE_TEST" == source-playtest ]]; then
+  ANDROID_REPORT_NAME=android-frontier "$test_python" tests/android_patch_update.py --fresh-playtest
+else
+  ANDROID_PREVIOUS_APK="$RUNNER_TEMP/tabara-v0132.apk" ANDROID_REPORT_NAME=android-patch-upgrade \
+    "$test_python" tests/android_patch_update.py
+fi
 if [[ "$TABARA_FULL_SMOKE" == true ]]; then
   "$test_python" tests/android_smoke.py
 fi

@@ -3,6 +3,13 @@ name: Verify native Android
 on:
   workflow_dispatch:
     inputs:
+      package_test:
+        description: Build a fresh side-by-side Playtest, or verify the signed update APK in builds/
+        type: choice
+        default: source-playtest
+        options:
+          - source-playtest
+          - signed-update
       android_api:
         description: Android API level to verify
         type: choice
@@ -21,7 +28,7 @@ on:
         type: boolean
         default: false
       attach_to_patch_draft:
-        description: Attach the verified APK and checksum to the v0.13.2 release draft
+        description: Attach the verified APK and checksum to the v0.14.0 release draft
         type: boolean
         default: false
 
@@ -48,18 +55,48 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Verify the downloadable APK and install test tools
+      - name: Install test dependencies
         run: |
-          (cd builds && sha256sum --check tabara-frontier-v0.13.2.apk.sha256)
-          curl --fail --location --retry 3 https://github.com/Mirne/Tabara/releases/download/v0.13.1/tabara-frontier-v0.13.1.apk --output "$RUNNER_TEMP/tabara-v0131.apk"
-          printf '%s  %s\n' 7f1f4d7e3a58745f963a5d335cfbbf5f083eaa6a9270b39194371f1c15d5b3b0 "$RUNNER_TEMP/tabara-v0131.apk" | sha256sum --check
           python3 -m venv "$RUNNER_TEMP/tabara-test-python"
           "$RUNNER_TEMP/tabara-test-python/bin/pip" install Pillow
+      - name: Install Godot 4.6.3 and Android export templates
+        if: inputs.package_test == 'source-playtest'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.6.3
+          use-dotnet: false
+          include-templates: true
+      - name: Export a private Playtest of this source revision
+        if: inputs.package_test == 'source-playtest'
+        run: |
+          sdkmanager 'build-tools;36.0.0' > /dev/null
+          stage="$RUNNER_TEMP/tabara-source"
+          mkdir -p "$stage" "$RUNNER_TEMP/tabara-config/godot"
+          cp -a project.godot main.tscn export_presets.cfg scripts assets "$stage/"
+          sed -i -e 's/package\/signed=true/package\/signed=false/' -e 's/com.tabara.lasthearth"/com.tabara.lasthearth.playtest"/' -e 's/package\/name="Tabara: Last Hearth"/package\/name="Tabara Playtest"/' "$stage/export_presets.cfg"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/tabara-config"
+          printf '[gd_resource type="EditorSettings" format=3]\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$JAVA_HOME" > "$XDG_CONFIG_HOME/godot/editor_settings-4.6.tres"
+          godot --headless --path "$stage" --import
+          godot --headless --path "$stage" --export-release Android "$RUNNER_TEMP/playtest-raw.apk"
+          export TABARA_KEY_ALIAS=playtest TABARA_KEY_PASSWORD
+          TABARA_KEY_PASSWORD="$(openssl rand -hex 32)"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/playtest.p12" -alias "$TABARA_KEY_ALIAS" -keyalg RSA -keysize 3072 -dname 'CN=Temporary Playtest' -validity 30 -storepass:env TABARA_KEY_PASSWORD -keypass:env TABARA_KEY_PASSWORD
+          python3 tools/package_android.py "$RUNNER_TEMP/playtest-raw.apk" "$RUNNER_TEMP/playtest.apk" --keystore "$RUNNER_TEMP/playtest.p12"
+          echo "ANDROID_APK=$RUNNER_TEMP/playtest.apk" >> "$GITHUB_ENV"
+          echo 'ANDROID_PACKAGE_ID=com.tabara.lasthearth.playtest' >> "$GITHUB_ENV"
+      - name: Verify original signing identity and published baseline
+        if: inputs.package_test == 'signed-update'
+        run: |
+          (cd builds && sha256sum --check tabara-frontier-v0.14.0.apk.sha256)
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs builds/tabara-frontier-v0.14.0.apk | grep -Fx 'Signer #1 certificate SHA-256 digest: dbd0f5f2a2a56082d36b733d6467f28dc7dc166e82ffe41d0dc2c2fe42cd6ebb'
+          curl --fail --location --retry 3 https://github.com/Mirne/Tabara/releases/download/v0.13.2/tabara-frontier-v0.13.2.apk --output "$RUNNER_TEMP/tabara-v0132.apk"
+          printf '%s  %s\n' 853ca715d578d7148f32b9c32cf5ec11b9aa7493ae97f2e7e358374cfd0cb6e3 "$RUNNER_TEMP/tabara-v0132.apk" | sha256sum --check
       - name: Exercise actual Android app
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_EXPECTED_RASTER: ${{ matrix.api == 36 && '1544x720' || '' }}
           TABARA_ANDROID_API: ${{ matrix.api }}
+          TABARA_PACKAGE_TEST: ${{ inputs.package_test }}
           TABARA_BACK_PROBE: ${{ inputs.navigation_only }}
           TABARA_FULL_SMOKE: ${{ inputs.full_smoke }}
         with:
@@ -88,7 +125,7 @@ jobs:
 
   attach-tested-build:
     needs: android
-    if: github.ref == 'refs/heads/main' && !inputs.navigation_only && inputs.attach_to_patch_draft
+    if: github.ref == 'refs/heads/main' && inputs.package_test == 'signed-update' && !inputs.navigation_only && inputs.attach_to_patch_draft
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -98,6 +135,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd builds && sha256sum --check tabara-frontier-v0.13.2.apk.sha256)
-          test "$(gh release view v0.13.2 --json isDraft --jq .isDraft)" = true
-          gh release upload v0.13.2 builds/tabara-frontier-v0.13.2.apk builds/tabara-frontier-v0.13.2.apk.sha256 --clobber
+          (cd builds && sha256sum --check tabara-frontier-v0.14.0.apk.sha256)
+          test "$(gh release view v0.14.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v0.14.0 builds/tabara-frontier-v0.14.0.apk builds/tabara-frontier-v0.14.0.apk.sha256 --clobber
