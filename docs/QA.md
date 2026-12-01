@@ -18,6 +18,13 @@ two level-two producers. The Hall and those workyards together credited
 [Android receipts](verification/workyards/market-age-android16.json) ·
 [GitHub run](https://github.com/Mirne/Tabara/actions/runs/46770335619).
 
+On Android 7 the signed Playtest installed alongside the public v0.13.2 app.
+It passed all 28 native checks, including a purchase made while the Hall
+earned gold from a kill. The exact APK tested has SHA-256
+`48d7a4988c28c2b68c3178641623c130fbd1557928ced076dc3714aeca64a38b`.
+[Playtest receipts](verification/workyards/market-age-android7.json) ·
+[Independent Android 7 run](https://github.com/Mirne/Tabara/actions/runs/46771422633).
+
 # Android v0.13.2
 
 Version code 15 uses the same signing certificate as v0.13.1. The APK is 104,396,713 bytes with SHA-256
