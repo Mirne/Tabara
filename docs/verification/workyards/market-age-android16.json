@@ -1,0 +1,193 @@
+{
+  "passed": true,
+  "error": null,
+  "checks": [
+    {
+      "label": "Release APK save inspection uses a disposable rooted emulator",
+      "passed": true
+    },
+    {
+      "label": "The disposable Playtest uses its own Android application ID",
+      "passed": true
+    },
+    {
+      "label": "Android accepts the signed 0.14.0 APK",
+      "passed": true
+    },
+    {
+      "label": "The installed package reports version 0.14.0",
+      "passed": true
+    },
+    {
+      "label": "Android launcher opens the game",
+      "passed": true
+    },
+    {
+      "label": "Native menu renders the new illustrated landscape",
+      "passed": true
+    },
+    {
+      "label": "Android landscape screenshot matches the requested 1544x720 raster",
+      "passed": true
+    },
+    {
+      "label": "New settlements start with exactly 360 gold",
+      "passed": true
+    },
+    {
+      "label": "A fresh game starts on the rear-workyard map with just the Main hall",
+      "passed": true
+    },
+    {
+      "label": "Touch builds the Marketplace at a regular grid location",
+      "passed": true
+    },
+    {
+      "label": "The two order receipts can be measured before a kill reward",
+      "passed": true
+    },
+    {
+      "label": "Two market taps change wood by 60 after accounting for passive income",
+      "passed": true
+    },
+    {
+      "label": "Two market taps change stone by 60 after accounting for passive income",
+      "passed": true
+    },
+    {
+      "label": "Two market taps change gold by -180 after accounting for passive income",
+      "passed": true
+    },
+    {
+      "label": "Native touch builds the wood producer on its new foundation",
+      "passed": true
+    },
+    {
+      "label": "Native touch builds the stone producer on its new foundation",
+      "passed": true
+    },
+    {
+      "label": "The quarry stands behind the Hall on the opposite side from the attack approach",
+      "passed": true
+    },
+    {
+      "label": "Fresh level-one workyards ran long enough to measure income",
+      "passed": true
+    },
+    {
+      "label": "Fresh level-one workyards earns 5.80 wood per game second including the Hall",
+      "passed": true
+    },
+    {
+      "label": "Fresh level-one workyards earns 6.70 stone per game second including the Hall",
+      "passed": true
+    },
+    {
+      "label": "Both workyards advanced to level two using the fresh settlement\u2019s supplies",
+      "passed": true
+    },
+    {
+      "label": "Fresh level-two workyards ran long enough to measure income",
+      "passed": true
+    },
+    {
+      "label": "Fresh level-two workyards earns 7.80 wood per game second including the Hall",
+      "passed": true
+    },
+    {
+      "label": "Fresh level-two workyards earns 9.20 stone per game second including the Hall",
+      "passed": true
+    },
+    {
+      "label": "The paid Hall upgrade advances the live settlement to Stone",
+      "passed": true
+    },
+    {
+      "label": "Stone-age level-two workyards ran long enough to measure income",
+      "passed": true
+    },
+    {
+      "label": "Stone-age level-two workyards earns 8.50 wood per game second including the Hall",
+      "passed": true
+    },
+    {
+      "label": "Stone-age level-two workyards earns 10.07 stone per game second including the Hall",
+      "passed": true
+    },
+    {
+      "label": "The native patch session has no fatal, script or shader diagnostic",
+      "passed": true
+    }
+  ],
+  "seconds": 144.65,
+  "apk_sha256": "f09f3abe02044980ad090f087240810bbdd72f9176ce3f62172509c74b6c501d",
+  "previous_apk_sha256": null,
+  "funding": "Fresh game, in-app purchases at normal prices",
+  "migrated_income": {},
+  "fresh_settlement": {
+    "foundations": [
+      [
+        "hall",
+        [
+          4800.0,
+          2800.0
+        ],
+        1,
+        null
+      ],
+      [
+        "market",
+        [
+          5120.0,
+          3040.0
+        ],
+        1,
+        null
+      ],
+      [
+        "wood",
+        [
+          4920.0,
+          2480.0
+        ],
+        2,
+        null
+      ],
+      [
+        "stone",
+        [
+          5440.0,
+          2880.0
+        ],
+        2,
+        null
+      ]
+    ],
+    "level_one": {
+      "game_seconds": 4.04999999999977,
+      "credited_per_second": {
+        "wood": 5.800000000000739,
+        "stone": 6.699999999999972
+      }
+    },
+    "level_two": {
+      "game_seconds": 4.099999999999767,
+      "credited_per_second": {
+        "wood": 7.80000000000017,
+        "stone": 9.200000000000113
+      }
+    },
+    "stone_age": {
+      "game_seconds": 4.04999999999977,
+      "credited_per_second": {
+        "wood": 8.50000000000071,
+        "stone": 10.075000000001072
+      }
+    }
+  },
+  "paid_age": null,
+  "paid_camera": null,
+  "paid_resources": null,
+  "paid_research": null,
+  "paid_foundations": []
+}

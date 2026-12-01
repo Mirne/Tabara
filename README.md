@@ -44,6 +44,10 @@ Download the signed Android APK from the [latest Tabara release on GitHub](https
 On Samsung, open the APK from **My Files → Downloads**. Choose **Update**
 when installing over an earlier version to keep your settlement.
 
+The public release is v0.13.2. The v0.14.0 Playtest uses the launcher name
+**Tabara Playtest** and keeps a separate settlement. Updating an existing
+v0.13.2 installation requires its original signing key.
+
 ARM64 and x86-64, Android 7.0/API 24 or later, OpenGL ES 3.0. The S23 Ultra is
 supported. This is a development-signed sideload build. No accounts, purchases,
 advertising, analytics, or runtime network connection are required.

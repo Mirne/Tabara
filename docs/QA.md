@@ -10,6 +10,14 @@ upgrade then produced 7.7 wood per second. A Stone-age tower hit a raider for
 and purchased levels. [Touch receipts](verification/workyards/market-age.json) ·
 [Marketplace and age panels](screenshots/market-age.webp) · [Workyard comparison](screenshots/aligned-workyards.webp).
 
+On an Android 16 emulator at 1544×720, a fresh Playtest APK passed all
+29 native checks. Touching both market orders delivered the quoted supplies,
+and advancing the settlement to Stone increased the actual income from its
+two level-two producers. The Hall and those workyards together credited
+8.5 wood and 10.075 stone per game second.
+[Android receipts](verification/workyards/market-age-android16.json) ·
+[GitHub run](https://github.com/Mirne/Tabara/actions/runs/46770335619).
+
 # Android v0.13.2
 
 Version code 15 uses the same signing certificate as v0.13.1. The APK is 104,396,713 bytes with SHA-256

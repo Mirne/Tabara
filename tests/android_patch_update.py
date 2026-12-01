@@ -167,10 +167,21 @@ def market_orders(opening):
     device.tap(*PAUSE)
     ordered = device.save()
     seconds = ordered["elapsed"] - paid["elapsed"]
-    device.check(paid["kills"] == ordered["kills"], "The two order receipts can be measured before a kill reward")
+    survivors = {enemy["id"] for enemy in ordered["enemies"]}
+    defeated = [enemy for enemy in paid["enemies"] if enemy["id"] not in survivors]
+    other_kills = ordered["kills"] - paid["kills"] - len(defeated)
+    # Before wave five every possible spawn pays 3 gold. Starting with wave
+    # five, an exact receipt needs the saved kind of each defeated enemy.
+    device.check(other_kills == 0 or (other_kills > 0 and ordered["wave"] < 5),
+                 "Every concurrent enemy bounty can be accounted for at its actual value")
+    values = {"boss": 60, "siege": 14, "elite": 8, "brute": 5, "raider": 3, "runner": 3}
+    bounty = sum(values[enemy["kind"]] for enemy in defeated) + other_kills * 3
     for kind, rate, purchase in (("wood", 0.8, 60), ("stone", 0.45, 60), ("gold", 2.1, -180)):
         credit = ordered["resources"][kind] - paid["resources"][kind] - seconds * rate
-        device.check(abs(credit - purchase) < 0.005, f"Two market taps change {kind} by {purchase} after accounting for passive income")
+        if kind == "gold":
+            credit -= bounty
+        device.check(abs(credit - purchase) < 0.005,
+                     f"Two market taps change {kind} by {purchase} after accounting for income and kill bounties")
     device.resume_with_touch()
     time.sleep(device.TAP_DELAY)
     device.tap(*CATALOGUE)
